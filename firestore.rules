@@ -1,0 +1,302 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global Safety Net (Default-Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Primitive Helpers ---
+    function isValidId(id) {
+      return id is string && id.size() > 0 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedEmail() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isBootstrappedAdmin() {
+      return isVerifiedEmail() && request.auth.token.email == 'emmanuelalidu08@gmail.com';
+    }
+
+    function isAdmin() {
+      return isBootstrappedAdmin() || (
+        isVerifiedEmail() &&
+        exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
+        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin'
+      );
+    }
+
+    // --- Validation Blueprints ---
+    function isValidProduct(data) {
+      return data.keys().hasAll(['name', 'category', 'basePrice', 'stock', 'sizes', 'images', 'active']) &&
+        data.keys().hasOnly([
+          'id', 'name', 'slug', 'description', 'category', 'basePrice', 'salePrice',
+          'stock', 'sizes', 'colorVariants', 'images', 'featured', 'trending',
+          'active', 'createdAt', 'updatedAt'
+        ]) &&
+        data.name is string && data.name.size() >= 2 && data.name.size() <= 120 &&
+        (!('id' in data) || (data.id is string && data.id.size() <= 128)) &&
+        (!('slug' in data) || (data.slug is string && data.slug.size() <= 140)) &&
+        (!('description' in data) || (data.description is string && data.description.size() <= 3000)) &&
+        data.category in ['African Art', 'Cartoon Art'] &&
+        data.basePrice is number && data.basePrice >= 0 &&
+        (!('salePrice' in data) || data.salePrice == null || (data.salePrice is number && data.salePrice >= 0)) &&
+        data.stock is number && data.stock >= 0 &&
+        data.sizes is list && data.sizes.size() >= 1 && data.sizes.size() <= 10 &&
+        data.images is list && data.images.size() >= 1 && data.images.size() <= 10 &&
+        data.images[0] is string && data.images[0].size() <= 1000 &&
+        (!('colorVariants' in data) || (data.colorVariants is list && data.colorVariants.size() <= 12)) &&
+        (!('featured' in data) || data.featured is bool) &&
+        (!('trending' in data) || data.trending is bool) &&
+        data.active is bool;
+    }
+
+    function isValidCategory(data) {
+      return data.keys().hasAll(['name', 'slug']) &&
+        data.keys().hasOnly(['id', 'name', 'slug', 'description', 'image']) &&
+        data.name is string && data.name.size() >= 2 && data.name.size() <= 80 &&
+        data.slug is string && data.slug.size() >= 2 && data.slug.size() <= 80 &&
+        (!('id' in data) || (data.id is string && data.id.size() <= 128)) &&
+        (!('description' in data) || (data.description is string && data.description.size() <= 500)) &&
+        (!('image' in data) || (data.image is string && data.image.size() <= 1000));
+    }
+
+    function isValidOrder(data) {
+      return data.keys().hasAll([
+        'orderNumber', 'customerName', 'customerEmail', 'customerPhone',
+        'deliveryAddress', 'city', 'state', 'items', 'subtotal',
+        'deliveryFee', 'total', 'paymentMethod', 'paymentStatus', 'status',
+        'createdAt', 'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'orderNumber', 'customerName', 'customerEmail', 'customerPhone',
+        'deliveryAddress', 'city', 'state', 'items', 'subtotal',
+        'deliveryFee', 'total', 'paymentMethod', 'paymentStatus',
+        'paymentReference', 'status', 'notes', 'createdAt', 'updatedAt'
+      ]) &&
+      data.orderNumber is string && data.orderNumber.size() >= 4 && data.orderNumber.size() <= 32 &&
+      data.customerName is string && data.customerName.size() >= 2 && data.customerName.size() <= 120 &&
+      data.customerEmail is string && data.customerEmail.size() >= 5 && data.customerEmail.size() <= 160 &&
+      data.customerPhone is string && data.customerPhone.size() >= 7 && data.customerPhone.size() <= 30 &&
+      data.deliveryAddress is string && data.deliveryAddress.size() >= 5 && data.deliveryAddress.size() <= 300 &&
+      data.city is string && data.city.size() >= 2 && data.city.size() <= 80 &&
+      data.state is string && data.state.size() >= 2 && data.state.size() <= 60 &&
+      data.items is list && data.items.size() >= 1 && data.items.size() <= 50 &&
+      data.subtotal is number && data.subtotal >= 0 &&
+      data.deliveryFee is number && data.deliveryFee >= 0 &&
+      data.total is number && data.total >= 0 &&
+      data.paymentMethod in ['Paystack', 'Pay on Delivery'] &&
+      data.paymentStatus in ['Pending', 'Paid', 'Failed'] &&
+      (!('paymentReference' in data) || (data.paymentReference is string && data.paymentReference.size() <= 120)) &&
+      data.status in ['Pending', 'Paid', 'Processing', 'Shipped', 'Delivered', 'Cancelled'] &&
+      (!('notes' in data) || (data.notes is string && data.notes.size() <= 500));
+    }
+
+    function isValidCustomRequest(data) {
+      return data.keys().hasAll([
+        'requestNumber', 'customerName', 'customerEmail', 'customerPhone',
+        'style', 'size', 'price', 'paymentOption', 'amountPaid',
+        'paymentStatus', 'photoUrls', 'status', 'createdAt', 'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'requestNumber', 'customerName', 'customerEmail', 'customerPhone',
+        'style', 'size', 'price', 'paymentOption', 'amountPaid',
+        'paymentStatus', 'paymentReference', 'photoUrls', 'notes',
+        'status', 'createdAt', 'updatedAt'
+      ]) &&
+      data.requestNumber is string && data.requestNumber.size() >= 4 && data.requestNumber.size() <= 32 &&
+      data.customerName is string && data.customerName.size() >= 2 && data.customerName.size() <= 120 &&
+      data.customerEmail is string && data.customerEmail.size() >= 5 && data.customerEmail.size() <= 160 &&
+      data.customerPhone is string && data.customerPhone.size() >= 7 && data.customerPhone.size() <= 30 &&
+      data.style in ['African Art Style', 'Cartoon Style', 'Mixed Heritage'] &&
+      data.size is string && data.size.size() >= 2 && data.size.size() <= 80 &&
+      data.price is number && data.price >= 0 &&
+      data.paymentOption in ['Deposit (50%)', 'Full Payment'] &&
+      data.amountPaid is number && data.amountPaid >= 0 &&
+      data.paymentStatus in ['Unpaid', 'Deposit Paid', 'Paid in Full'] &&
+      (!('paymentReference' in data) || (data.paymentReference is string && data.paymentReference.size() <= 120)) &&
+      data.photoUrls is list && data.photoUrls.size() >= 1 && data.photoUrls.size() <= 3 &&
+      data.photoUrls[0] is string && data.photoUrls[0].size() <= 1500 &&
+      (!('notes' in data) || (data.notes is string && data.notes.size() <= 1500)) &&
+      data.status in ['New', 'In Progress', 'Completed', 'Delivered'];
+    }
+
+    function isValidUser(data) {
+      return data.keys().hasAll(['email', 'role']) &&
+        data.keys().hasOnly(['uid', 'email', 'name', 'role', 'createdAt']) &&
+        (!('uid' in data) || (data.uid is string && data.uid.size() <= 128)) &&
+        data.email is string && data.email.size() >= 5 && data.email.size() <= 160 &&
+        (!('name' in data) || (data.name is string && data.name.size() <= 120)) &&
+        data.role in ['admin', 'customer'];
+    }
+
+    function isValidThemeMap(t) {
+      return t is map &&
+        t.keys().hasOnly([
+          'primaryBgColor', 'surfaceColor', 'secondaryBgColor', 'textColor',
+          'mutedTextColor', 'accentColor', 'accentHoverColor', 'goldAccentColor',
+          'headerBgColor', 'headerTextColor', 'announcementBgColor',
+          'announcementTextColor', 'portraitSectionBgColor',
+          'portraitSectionTextColor', 'footerBgColor', 'footerTextColor'
+        ]) &&
+        t.size() <= 16;
+    }
+
+    function isValidSiteContentMap(c) {
+      return c is map &&
+        c.keys().hasOnly([
+          'brandName', 'navShopLabel', 'navCollectionsLabel', 'navPortraitLabel',
+          'navFavoritesLabel', 'navAdminLabel', 'headerBagLabel', 'searchPlaceholder',
+          'trendingKicker', 'trendingTitle', 'collectionsKicker', 'collectionsTitle',
+          'newArrivalsKicker', 'newArrivalsTitle', 'newArrivalsCtaText',
+          'portraitSpotlightKicker', 'portraitSpotlightTitle', 'portraitSpotlightBody',
+          'portraitSpotlightCtaText', 'portraitBeforeImageUrl', 'portraitBeforeCaption',
+          'portraitAfterImageUrl', 'portraitAfterCaption', 'proverbKicker',
+          'proverbTitle', 'newsletterTitle', 'newsletterSubtitle',
+          'newsletterButtonText', 'footerTagline', 'footerLinksHeading',
+          'footerContactHeading', 'footerCopyrightText', 'footerNoteText',
+          'footerStaffLoginLabel'
+        ]) &&
+        c.size() <= 45;
+    }
+
+    function isValidProverbsList(p) {
+      return p is list &&
+        p.size() >= 1 &&
+        p.size() <= 8 &&
+        p[0] is map &&
+        p[0].keys().hasAll(['id', 'quote', 'origin']) &&
+        p[0].keys().hasOnly(['id', 'quote', 'origin', 'reflection']) &&
+        p[0].quote is string && p[0].quote.size() <= 500 &&
+        p[0].origin is string && p[0].origin.size() <= 120;
+    }
+
+    function isValidPortraitExamplesList(list) {
+      return list is list &&
+        list.size() >= 1 &&
+        list.size() <= 24 &&
+        list[0] is map &&
+        list[0].keys().hasAll(['id', 'beforeImageUrl', 'beforeCaption', 'afterImageUrl', 'afterCaption']) &&
+        list[0].keys().hasOnly([
+          'id', 'title', 'style', 'beforeImageUrl', 'beforeCaption',
+          'afterImageUrl', 'afterCaption', 'description'
+        ]) &&
+        list[0].beforeImageUrl is string && list[0].beforeImageUrl.size() <= 1000 &&
+        list[0].beforeCaption is string && list[0].beforeCaption.size() <= 160 &&
+        list[0].afterImageUrl is string && list[0].afterImageUrl.size() <= 1000 &&
+        list[0].afterCaption is string && list[0].afterCaption.size() <= 160;
+    }
+
+    function isValidSettings(data) {
+      return data.keys().hasAll([
+        'announcementText', 'freeDeliveryThreshold', 'heroHeadline',
+        'heroCtaText', 'payOnDeliveryEnabled', 'deliveryFees', 'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'announcementText', 'freeDeliveryThreshold', 'heroHeadline',
+        'heroSubheadline', 'heroCtaText', 'heroImageUrl',
+        'payOnDeliveryEnabled', 'deliveryFees', 'contactEmail',
+        'contactPhone', 'studioAddress', 'instagramHandle',
+        'theme', 'siteContent', 'proverbs', 'portraitExamples', 'updatedAt'
+      ]) &&
+      data.announcementText is string && data.announcementText.size() <= 200 &&
+      data.freeDeliveryThreshold is number && data.freeDeliveryThreshold >= 0 &&
+      data.heroHeadline is string && data.heroHeadline.size() >= 2 && data.heroHeadline.size() <= 160 &&
+      (!('heroSubheadline' in data) || (data.heroSubheadline is string && data.heroSubheadline.size() <= 320)) &&
+      data.heroCtaText is string && data.heroCtaText.size() >= 2 && data.heroCtaText.size() <= 60 &&
+      (!('heroImageUrl' in data) || (data.heroImageUrl is string && data.heroImageUrl.size() <= 1000)) &&
+      data.payOnDeliveryEnabled is bool &&
+      data.deliveryFees is map &&
+      (!('contactEmail' in data) || (data.contactEmail is string && data.contactEmail.size() <= 160)) &&
+      (!('contactPhone' in data) || (data.contactPhone is string && data.contactPhone.size() <= 40)) &&
+      (!('studioAddress' in data) || (data.studioAddress is string && data.studioAddress.size() <= 240)) &&
+      (!('instagramHandle' in data) || (data.instagramHandle is string && data.instagramHandle.size() <= 80)) &&
+      (!('theme' in data) || isValidThemeMap(data.theme)) &&
+      (!('siteContent' in data) || isValidSiteContentMap(data.siteContent)) &&
+      (!('proverbs' in data) || isValidProverbsList(data.proverbs)) &&
+      (!('portraitExamples' in data) || isValidPortraitExamplesList(data.portraitExamples));
+    }
+
+    function isValidSubscriber(data) {
+      return data.keys().hasAll(['email', 'createdAt']) &&
+        data.keys().hasOnly(['email', 'createdAt']) &&
+        data.email is string && data.email.size() >= 5 && data.email.size() <= 160;
+    }
+
+    // --- Collection Rules ---
+    match /products/{productId} {
+      allow get: if isValidId(productId) && (existing().active == true || isAdmin());
+      allow list: if resource.data.active == true || isAdmin();
+      allow create: if isAdmin() && isValidId(productId) && isValidProduct(incoming()) && incoming().createdAt == request.time && incoming().updatedAt == request.time;
+      allow update: if isValidId(productId) && isValidProduct(incoming()) && (
+        (isAdmin() && (!('createdAt' in existing()) || incoming().createdAt == existing().createdAt) && incoming().updatedAt == request.time) ||
+        (
+          incoming().diff(existing()).affectedKeys().hasOnly(['stock', 'colorVariants', 'updatedAt']) &&
+          incoming().stock <= existing().stock &&
+          incoming().stock >= 0 &&
+          incoming().updatedAt == request.time
+        )
+      );
+      allow delete: if isAdmin() && isValidId(productId);
+    }
+
+    match /categories/{categoryId} {
+      allow get: if isValidId(categoryId);
+      allow list: if true;
+      allow create, update: if isAdmin() && isValidId(categoryId) && isValidCategory(incoming());
+      allow delete: if isAdmin() && isValidId(categoryId);
+    }
+
+    match /orders/{orderId} {
+      allow get: if isAdmin() && isValidId(orderId);
+      allow list: if isAdmin();
+      allow create: if isValidId(orderId) && isValidOrder(incoming()) && incoming().status in ['Pending', 'Paid'] && incoming().createdAt == request.time && incoming().updatedAt == request.time;
+      allow update: if isAdmin() && isValidId(orderId) && isValidOrder(incoming()) && incoming().createdAt == existing().createdAt && incoming().updatedAt == request.time && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'paymentStatus', 'updatedAt']);
+      allow delete: if isAdmin() && isValidId(orderId);
+    }
+
+    match /customRequests/{requestId} {
+      allow get: if isAdmin() && isValidId(requestId);
+      allow list: if isAdmin();
+      allow create: if isValidId(requestId) && isValidCustomRequest(incoming()) && incoming().status == 'New' && incoming().createdAt == request.time && incoming().updatedAt == request.time;
+      allow update: if isAdmin() && isValidId(requestId) && isValidCustomRequest(incoming()) && incoming().createdAt == existing().createdAt && incoming().updatedAt == request.time && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'paymentStatus', 'amountPaid', 'paymentReference', 'updatedAt']);
+      allow delete: if isAdmin() && isValidId(requestId);
+    }
+
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isSignedIn() && (request.auth.uid == userId || isAdmin());
+      allow list: if isAdmin();
+      allow create, update: if isAdmin() && isValidId(userId) && isValidUser(incoming());
+      allow delete: if isAdmin() && isValidId(userId);
+    }
+
+    match /settings/{settingId} {
+      allow get: if isValidId(settingId);
+      allow list: if isAdmin();
+      allow create, update: if isAdmin() && isValidId(settingId) && isValidSettings(incoming()) && incoming().updatedAt == request.time;
+      allow delete: if false;
+    }
+
+    match /newsletterSubscribers/{subscriberId} {
+      allow get: if isAdmin() && isValidId(subscriberId);
+      allow list: if isAdmin();
+      allow create: if isValidId(subscriberId) && isValidSubscriber(incoming()) && incoming().createdAt == request.time;
+      allow update, delete: if isAdmin() && isValidId(subscriberId);
+    }
+  }
+}

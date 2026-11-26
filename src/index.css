@@ -1,0 +1,55 @@
+@import "tailwindcss";
+
+@theme {
+  --font-serif: "Cormorant Garamond", Georgia, serif;
+  --font-sans: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+}
+
+:root {
+  --aa-bg: #FAF8F5;
+  --aa-surface: #FFFFFF;
+  --aa-surface-alt: #F2EDE6;
+  --aa-text: #1C1917;
+  --aa-muted: #57534E;
+  --aa-accent: #B4532A;
+  --aa-accent-hover: #96421F;
+  --aa-gold: #C59B27;
+  --aa-header-bg: #FAF8F5;
+  --aa-header-text: #1C1917;
+  --aa-announcement-bg: #1C1917;
+  --aa-announcement-text: #FAF8F5;
+  --aa-portrait-bg: #1C1917;
+  --aa-portrait-text: #FAF8F5;
+  --aa-footer-bg: #1C1917;
+  --aa-footer-text: #E7E2DA;
+}
+
+@layer base {
+  body {
+    font-family: var(--font-sans);
+    background-color: var(--aa-bg);
+    color: var(--aa-text);
+  }
+
+  h1, h2, h3, .font-display {
+    font-family: var(--font-serif);
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+@media print {
+  .no-print {
+    display: none !important;
+  }
+  .print-only {
+    display: block !important;
+  }
+  body {
+    background: #FFFFFF !important;
+    color: #000000 !important;
+  }
+}

@@ -1,0 +1,169 @@
+{
+  "entities": {
+    "Product": {
+      "title": "Product",
+      "description": "Printed African art or cartoon art piece available for purchase.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "slug": { "type": "string", "maxLength": 140 },
+        "description": { "type": "string", "maxLength": 3000 },
+        "category": { "type": "string", "enum": ["African Art", "Cartoon Art"] },
+        "basePrice": { "type": "number" },
+        "salePrice": { "type": "number" },
+        "stock": { "type": "number" },
+        "sizes": { "type": "array" },
+        "colorVariants": { "type": "array" },
+        "images": { "type": "array" },
+        "featured": { "type": "boolean" },
+        "trending": { "type": "boolean" },
+        "active": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "category", "basePrice", "stock", "sizes", "images", "active"]
+    },
+    "Category": {
+      "title": "Category",
+      "description": "Artwork collection category.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "slug": { "type": "string", "maxLength": 80 },
+        "description": { "type": "string", "maxLength": 500 },
+        "image": { "type": "string", "maxLength": 1000 }
+      },
+      "required": ["name", "slug"]
+    },
+    "Order": {
+      "title": "Order",
+      "description": "Customer purchase order with Nigerian delivery details and Paystack/POD payment tracking.",
+      "type": "object",
+      "properties": {
+        "orderNumber": { "type": "string", "minLength": 4, "maxLength": 32 },
+        "customerName": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "customerEmail": { "type": "string", "format": "email", "maxLength": 160 },
+        "customerPhone": { "type": "string", "minLength": 7, "maxLength": 30 },
+        "deliveryAddress": { "type": "string", "minLength": 5, "maxLength": 300 },
+        "city": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "state": { "type": "string", "minLength": 2, "maxLength": 60 },
+        "items": { "type": "array" },
+        "subtotal": { "type": "number" },
+        "deliveryFee": { "type": "number" },
+        "total": { "type": "number" },
+        "paymentMethod": { "type": "string", "enum": ["Paystack", "Pay on Delivery"] },
+        "paymentStatus": { "type": "string", "enum": ["Pending", "Paid", "Failed"] },
+        "paymentReference": { "type": "string", "maxLength": 120 },
+        "status": { "type": "string", "enum": ["Pending", "Paid", "Processing", "Shipped", "Delivered", "Cancelled"] },
+        "notes": { "type": "string", "maxLength": 500 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["orderNumber", "customerName", "customerEmail", "customerPhone", "deliveryAddress", "city", "state", "items", "subtotal", "deliveryFee", "total", "paymentMethod", "paymentStatus", "status"]
+    },
+    "CustomRequest": {
+      "title": "CustomRequest",
+      "description": "Bespoke custom portrait commission request with reference photos.",
+      "type": "object",
+      "properties": {
+        "requestNumber": { "type": "string", "minLength": 4, "maxLength": 32 },
+        "customerName": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "customerEmail": { "type": "string", "format": "email", "maxLength": 160 },
+        "customerPhone": { "type": "string", "minLength": 7, "maxLength": 30 },
+        "style": { "type": "string", "enum": ["African Art Style", "Cartoon Style", "Mixed Heritage"] },
+        "size": { "type": "string", "maxLength": 80 },
+        "price": { "type": "number" },
+        "paymentOption": { "type": "string", "enum": ["Deposit (50%)", "Full Payment"] },
+        "amountPaid": { "type": "number" },
+        "paymentStatus": { "type": "string", "enum": ["Unpaid", "Deposit Paid", "Paid in Full"] },
+        "paymentReference": { "type": "string", "maxLength": 120 },
+        "photoUrls": { "type": "array" },
+        "notes": { "type": "string", "maxLength": 1500 },
+        "status": { "type": "string", "enum": ["New", "In Progress", "Completed", "Delivered"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["requestNumber", "customerName", "customerEmail", "customerPhone", "style", "size", "price", "paymentOption", "amountPaid", "paymentStatus", "photoUrls", "status"]
+    },
+    "User": {
+      "title": "User",
+      "description": "Admin user profile and role assignment.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128 },
+        "email": { "type": "string", "format": "email", "maxLength": 160 },
+        "name": { "type": "string", "maxLength": 120 },
+        "role": { "type": "string", "enum": ["admin", "customer"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["email", "role"]
+    },
+    "Settings": {
+      "title": "Settings",
+      "description": "Storefront appearance, theme colors, editable page copy/images, African proverbs, delivery fees by Nigerian state, payment toggles, and contact info.",
+      "type": "object",
+      "properties": {
+        "announcementText": { "type": "string", "maxLength": 200 },
+        "freeDeliveryThreshold": { "type": "number" },
+        "heroHeadline": { "type": "string", "maxLength": 160 },
+        "heroSubheadline": { "type": "string", "maxLength": 320 },
+        "heroCtaText": { "type": "string", "maxLength": 60 },
+        "heroImageUrl": { "type": "string", "maxLength": 1000 },
+        "payOnDeliveryEnabled": { "type": "boolean" },
+        "deliveryFees": { "type": "object" },
+        "contactEmail": { "type": "string", "maxLength": 160 },
+        "contactPhone": { "type": "string", "maxLength": 40 },
+        "studioAddress": { "type": "string", "maxLength": 240 },
+        "instagramHandle": { "type": "string", "maxLength": 80 },
+        "theme": { "type": "object" },
+        "siteContent": { "type": "object" },
+        "proverbs": { "type": "array" },
+        "portraitExamples": { "type": "array" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["announcementText", "freeDeliveryThreshold", "heroHeadline", "heroCtaText", "payOnDeliveryEnabled", "deliveryFees"]
+    },
+    "NewsletterSubscriber": {
+      "title": "NewsletterSubscriber",
+      "description": "Customer email subscribed to Articulate Art gallery updates.",
+      "type": "object",
+      "properties": {
+        "email": { "type": "string", "format": "email", "maxLength": 160 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["email"]
+    }
+  },
+  "firestore": {
+    "/products/{productId}": {
+      "schema": { "$ref": "#/entities/Product" },
+      "description": "Published and draft artworks in the catalog."
+    },
+    "/categories/{categoryId}": {
+      "schema": { "$ref": "#/entities/Category" },
+      "description": "Artwork collections."
+    },
+    "/orders/{orderId}": {
+      "schema": { "$ref": "#/entities/Order" },
+      "description": "Customer orders containing PII, restricted to admins for reads."
+    },
+    "/customRequests/{requestId}": {
+      "schema": { "$ref": "#/entities/CustomRequest" },
+      "description": "Custom portrait requests with uploaded photos, restricted to admins for reads."
+    },
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/User" },
+      "description": "Admin role directory."
+    },
+    "/settings/{settingId}": {
+      "schema": { "$ref": "#/entities/Settings" },
+      "description": "Storefront global configuration (document 'store')."
+    },
+    "/newsletterSubscribers/{subscriberId}": {
+      "schema": { "$ref": "#/entities/NewsletterSubscriber" },
+      "description": "Newsletter subscription emails."
+    }
+  }
+}
