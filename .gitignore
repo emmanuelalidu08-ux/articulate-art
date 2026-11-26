@@ -14,5 +14,6 @@ uploads/*
 !uploads/.gitkeep
 .vercel
 .netlify
+.wrangler/
 .vscode/*
 !.vscode/extensions.json

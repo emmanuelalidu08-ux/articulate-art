@@ -35,9 +35,23 @@ A full-stack e-commerce platform for **Articulate Art**, featuring printed Afric
    ```
    Open `http://localhost:3000`.
 
-## Deploying from GitHub (Render, Railway, Fly.io, Cloud Run, VPS)
+## Deploying to Cloudflare Workers (GitHub Integration)
 
-This app runs as a single Node.js service serving both the compiled React SPA (`dist/`) and the Express API (`/api/*`).
+The repository includes `wrangler.jsonc` and `worker.ts` so Cloudflare Workers Builds can deploy both the Vite SPA (`dist/`) and the `/api/*` endpoints (`/api/health`, `/api/storefront`, `/api/paystack/verify`).
+
+1. **In Cloudflare Workers & Pages → Settings → Build**:
+   - **Build command**: `npm install && npm run build` *(even if left blank, `wrangler.jsonc` runs `npm run cf:build` automatically before deploying)*
+   - **Deploy command**: `npx wrangler deploy`
+2. **Environment Variables & Secrets**:
+   - Add `VITE_PAYSTACK_PUBLIC_KEY` under **Build variables and secrets** (needed during `vite build`).
+   - Add `PAYSTACK_SECRET_KEY` under **Runtime variables and secrets** (used by `worker.ts`).
+3. **Firebase Settings**:
+   - Add your `*.workers.dev` (and any custom domain) under **Firebase Console → Authentication → Settings → Authorized domains** so **Staff Login** works.
+   - Ensure **Firebase Storage** is enabled in Firebase Console if customers upload custom portrait photos in production.
+
+## Deploying to Node.js Hosts (Render, Railway, Fly.io, Cloud Run, VPS)
+
+This app also runs as a single Node.js Express service serving both the compiled React SPA (`dist/`) and the Express API (`/api/*`).
 
 1. **Push to GitHub**:
    Ensure `.env` is excluded (`.gitignore` already ignores `.env*` and `uploads/*`, while keeping `.env.example` and `uploads/.gitkeep`).
@@ -64,7 +78,6 @@ This app runs as a single Node.js service serving both the compiled React SPA (`
 4. **Firebase Authorized Domains & Rules**:
    - In **Firebase Console → Authentication → Settings → Authorized domains**, add your deployed domain (e.g. `your-app.onrender.com` or custom domain) so **Staff Login** (Google Sign-In) works in production.
    - Deploy `firestore.rules` to your Firebase project (`firebase deploy --only firestore:rules`) if making changes outside AI Studio.
-   - Note: Static hosting-only targets (like GitHub Pages) only serve static files and will not run the Express `/api/*` backend (`POST /api/paystack/verify`, `/api/upload`, `/api/storefront`). Deploy to a Node.js host such as Render, Railway, Cloud Run, or Fly.io.
 
 ## Verification Scripts
 ```bash
